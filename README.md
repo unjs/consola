@@ -194,7 +194,9 @@ This way, mocking works for `withTag` scoped loggers without need to extra effor
 
 Consola ships with 3 built-in reporters out of the box. A fancy colored reporter by default and fallsback to a basic reporter if running in a testing or CI environment detected using [unjs/std-env](https://github.com/unjs/std-env) and a basic browser reporter.
 
-You can create a new reporter object that implements `{ log(logObject): () => { } }` interface.
+A custom reporter implements a `log(logObject, context)` method that returns `void`. The second argument is a context object containing the logger's `options`.
+
+Read log arguments from `logObject.args`. With structured inputs such as `consola.info({ message: "hello", args: [42] })`, a nonempty `message` is prepended to the argument array before the reporter is called. In this example, the reporter receives `args: ["hello", 42]`. Do not rely on a separate `message` field in the reporter.
 
 **Example:** Simple JSON reporter
 
