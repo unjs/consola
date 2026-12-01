@@ -1,5 +1,8 @@
 import { describe, test, expect } from "vitest";
 import { ConsolaReporter, LogLevels, LogObject, createConsola } from "../src";
+import { BasicReporter } from "../src/reporters/basic";
+import { FancyReporter } from "../src/reporters/fancy";
+import { parseStack } from "../src/utils/error";
 
 describe("consola", () => {
   test("can set level", () => {
@@ -55,6 +58,33 @@ describe("consola", () => {
     // 6 + Last one indicating it repeated 4
 
     expect(logs.at(-1)!.args).toEqual(["SPAM", "(repeated 4 times)"]);
+  });
+
+  test("preserves captured stack frames when error message is enriched with extra lines", () => {
+    const basic = new BasicReporter();
+    const fancy = new FancyReporter();
+
+    const error = new Error("failed");
+    const stackBefore = error.stack || "";
+    const framesBefore = parseStack(stackBefore, error.message);
+
+    error.message += "\nrequest context\nendpoint: /v1/users";
+
+    expect(parseStack(stackBefore, error.message)).toEqual(framesBefore);
+    expect(basic.formatError(error, {})).toContain(framesBefore[0]);
+    expect(
+      fancy
+        .formatError(error, {})
+        .split("\n")
+        .filter((line) => line.includes("at ")).length,
+    ).toBe(framesBefore.filter((l) => l.startsWith("at ")).length);
+  });
+
+  test("strips all multiline error header lines including fake frame prefixes in original message", () => {
+    const fakeFrameErr = new Error("first line\n    at detail");
+    const parsed = parseStack(fakeFrameErr.stack || "", fakeFrameErr.message);
+    expect(parsed[0]).not.toBe("at detail");
+    expect(parsed.some((line) => line.startsWith("at "))).toBe(true);
   });
 });
 
