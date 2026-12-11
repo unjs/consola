@@ -271,8 +271,13 @@ export class Consola {
     }
 
     // Override
-    (stream as any).write = (data: any) => {
+    (stream as any).write = (data: any, encoding?: any, callback?: any) => {
       (this as unknown as ConsolaInstance)[type].raw(String(data).trim());
+      const cb = typeof encoding === "function" ? encoding : callback;
+      if (typeof cb === "function") {
+        cb();
+      }
+      return true;
     };
   }
 

@@ -56,6 +56,43 @@ describe("consola", () => {
 
     expect(logs.at(-1)!.args).toEqual(["SPAM", "(repeated 4 times)"]);
   });
+
+  test("wrapStd calls the write callback and returns true", () => {
+    const logs: LogObject[] = [];
+    const originalWrite = () => true;
+    const stdout: any = { write: originalWrite, columns: 80 };
+    const stderr: any = { write: originalWrite, columns: 80 };
+
+    const consola = createConsola({
+      level: LogLevels.info,
+      stdout,
+      stderr,
+      reporters: [
+        {
+          log(logObj) {
+            logs.push(logObj);
+          },
+        },
+      ],
+    });
+
+    consola.wrapStd();
+    try {
+      let callbackCalls = 0;
+      const callback = () => {
+        callbackCalls++;
+      };
+
+      expect(stdout.write("hello\n", callback)).toBe(true);
+      expect(stdout.write("world\n", "utf8", callback)).toBe(true);
+      expect(callbackCalls).toBe(2);
+      expect(logs.map((log) => log.args)).toEqual([["hello"], ["world"]]);
+    } finally {
+      consola.restoreStd();
+    }
+
+    expect(stdout.write).toBe(originalWrite);
+  });
 });
 
 function wait(delay) {
