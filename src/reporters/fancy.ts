@@ -64,10 +64,7 @@ export class FancyReporter extends BasicReporter {
   }
 
   formatType(logObj: LogObject, isBadge: boolean, opts: FormatOptions) {
-    const typeColor =
-      (TYPE_COLOR_MAP as any)[logObj.type] ||
-      (LEVEL_COLOR_MAP as any)[logObj.level] ||
-      "gray";
+    const typeColor = getTypeColor(logObj) || "gray";
 
     if (isBadge) {
       return getBgColor(typeColor)(
@@ -111,7 +108,10 @@ export class FancyReporter extends BasicReporter {
     const tag = logObj.tag ? colors.gray(logObj.tag) : "";
 
     let line;
-    const left = this.filterAndJoin([type, characterFormat(message)]);
+    const left = this.filterAndJoin([
+      type,
+      colorizeMessage(characterFormat(message), logObj, opts),
+    ]);
     const right = this.filterAndJoin(opts.columns ? [tag, coloredDate] : [tag]);
     const space =
       (opts.columns || 0) - stringWidth(left) - stringWidth(right) - 2;
@@ -121,8 +121,12 @@ export class FancyReporter extends BasicReporter {
         ? left + " ".repeat(space) + right
         : (right ? `${colors.gray(`[${right}]`)} ` : "") + left;
 
-    line += characterFormat(
-      additional.length > 0 ? "\n" + additional.join("\n") : "",
+    line += colorizeMessage(
+      characterFormat(
+        additional.length > 0 ? "\n" + additional.join("\n") : "",
+      ),
+      logObj,
+      opts,
     );
 
     if (logObj.type === "trace") {
@@ -142,6 +146,27 @@ function characterFormat(str: string) {
       // underline underscores
       .replace(/\s+_([^_]+)_\s+/gm, (_, m) => ` ${colors.underline(m)} `)
   );
+}
+
+function getTypeColor(logObj: LogObject): string | undefined {
+  return TYPE_COLOR_MAP[logObj.type] || LEVEL_COLOR_MAP[logObj.level];
+}
+
+function colorizeMessage(str: string, logObj: LogObject, opts: FormatOptions) {
+  const enabled = Array.isArray(opts.colorizeMessage)
+    ? opts.colorizeMessage.includes(logObj.type)
+    : opts.colorizeMessage;
+  const typeColor = getTypeColor(logObj);
+  if (!enabled || !typeColor) {
+    return str;
+  }
+  return str
+    .split("\n")
+    .map((line) =>
+      // keep the styling of error stack frames
+      /^\s+at /.test(stripAnsi(line)) ? line : getColor(typeColor)(line),
+    )
+    .join("\n");
 }
 
 function getColor(color = "white") {

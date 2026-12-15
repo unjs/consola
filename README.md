@@ -275,9 +275,12 @@ const logger = createConsola({
   //     colors: false,
   //     compact: false,
   //     date: false,
+  //     colorizeMessage: true, // or ["info", "success"]
   // },
 });
 ```
+
+Set `formatOptions.colorizeMessage` to color the message text with its log type's color (fancy reporter only). Use `true` for every type that has its own color, or an array to pick specific types.
 
 ## Integrations
 

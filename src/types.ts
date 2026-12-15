@@ -91,6 +91,13 @@ export interface FormatOptions {
   compact?: boolean | number;
 
   /**
+   * Colors the message text with the color of its log type (fancy reporter only).
+   * Use `true` for every type that has its own color, or an array to select types. See {@link LogType}.
+   * @optional
+   */
+  colorizeMessage?: boolean | LogType[];
+
+  /**
    * Error cause level.
    */
   errorLevel?: number;
