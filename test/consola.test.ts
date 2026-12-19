@@ -56,6 +56,37 @@ describe("consola", () => {
 
     expect(logs.at(-1)!.args).toEqual(["SPAM", "(repeated 4 times)"]);
   });
+
+  test("resumeLogs preserves isRaw flag for queued .raw() calls", () => {
+    const logs: LogObject[] = [];
+    const consola = createConsola({
+      level: LogLevels.info,
+      reporters: [
+        {
+          log(logObj) {
+            logs.push(logObj);
+          },
+        },
+      ],
+    });
+
+    consola.log.raw({ message: "hello" });
+    consola.log({ message: "hello" });
+
+    consola.pauseLogs();
+    try {
+      consola.log.raw({ message: "hello" });
+      consola.log({ message: "hello" });
+    } finally {
+      consola.resumeLogs();
+    }
+
+    expect(logs).toHaveLength(4);
+    expect(logs[2].args).toEqual(logs[0].args);
+    expect(logs[2].args).toEqual([{ message: "hello" }]);
+    expect(logs[3].args).toEqual(logs[1].args);
+    expect(logs[3].args).toEqual(["hello"]);
+  });
 });
 
 function wait(delay) {
